@@ -5,9 +5,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 import logging
 from app.config import CORS_ORIGINS, MAX_FILE_SIZE, MAX_REQUEST_SIZE
-from app.routers.upload import router as upload_router
-from app.routers.summarize import router as summarize_router
-from app.routers.search import router as search_router
+
+# Import simplified routers
+from app.routers.upload_simplified import router as upload_router
+from app.routers.summarize_simplified import router as summarize_router
+from app.routers.search_simplified import router as search_router
+from app.routers.documents import router as documents_router
 
 # Configure logging
 logging.basicConfig(
@@ -17,9 +20,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Document Intelligence API",
-    description="RAG system for document upload, search, and summarization with 500MB file support",
-    version="1.0.0"
+    title="Document Intelligence API - Simplified",
+    description="RAG system with on-demand processing - stores whole documents and processes them when accessed",
+    version="2.0.0"
 )
 
 # Middleware to handle large request bodies
@@ -76,6 +79,8 @@ app.add_middleware(
 def health():
     return {
         "ok": True,
+        "version": "2.0.0-simplified",
+        "mode": "on-demand processing",
         "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024),
         "max_request_size_mb": MAX_REQUEST_SIZE // (1024 * 1024),
         "max_file_size_bytes": MAX_FILE_SIZE,
@@ -86,6 +91,14 @@ def health():
 def debug_config():
     """Debug endpoint to check server configuration"""
     return {
+        "version": "2.0.0-simplified",
+        "processing_mode": "on-demand",
+        "changes": [
+            "Documents stored as whole files without preprocessing",
+            "AI processing happens on-demand when accessing content",
+            "No vector embeddings generated upfront",
+            "Caching system for AI results"
+        ],
         "file_limits": {
             "max_file_size_bytes": MAX_FILE_SIZE,
             "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024),
@@ -94,11 +107,31 @@ def debug_config():
         },
         "cors_origins": CORS_ORIGINS,
         "supported_file_types": [".pdf", ".docx", ".txt"],
-        "upload_endpoint": "/upload-zip"
+        "endpoints": {
+            "upload": "/upload-zip",
+            "documents": "/documents", 
+            "search": "/search",
+            "summarize_page": "/summarize-page/{file_id}",
+            "summarize_document": "/summarize-document/{doc_id}",
+            "page_content": "/page/{file_id}"
+        }
+    }
+
+@app.get("/")
+def root():
+    return {
+        "message": "Document Intelligence API - Simplified Version",
+        "version": "2.0.0",
+        "docs": "/docs",
+        "health": "/health"
     }
 
 # Register feature routers
 app.include_router(upload_router)
-app.include_router(summarize_router)
+app.include_router(documents_router)
 app.include_router(search_router)
+app.include_router(summarize_router)
 
+logger.info("🚀 Document Intelligence API started with simplified on-demand processing")
+logger.info("💡 Documents are stored whole and processed when accessed")
+logger.info("📚 Visit /docs for API documentation")

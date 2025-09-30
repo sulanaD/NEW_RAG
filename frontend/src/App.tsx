@@ -11,7 +11,7 @@ export interface Document {
   id: string;
   name: string;
   pages: Array<{
-    chunk_id: string;
+    file_id: string;
     source_path: string;
     page_number: number;
     title: string;
@@ -31,7 +31,12 @@ function App() {
     const doc: Document = {
       id: response.doc_id,
       name: `Document (${response.file_count} files, ${response.page_count} pages)`,
-      pages: response.pages_index,
+      pages: response.pages_index.map(page => ({
+        file_id: page.file_id,
+        source_path: page.source_path,
+        page_number: page.page_number,
+        title: page.title
+      })),
     };
     setDocument(doc);
     setSelectedPage(1);

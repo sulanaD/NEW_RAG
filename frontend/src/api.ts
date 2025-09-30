@@ -15,11 +15,55 @@ export interface UploadResponse {
   file_count: number;
   page_count: number;
   pages_index: Array<{
-    chunk_id: string;
+    file_id: string;
     source_path: string;
     page_number: number;
     title: string;
   }>;
+}
+
+export interface Document {
+  id: string;
+  name: string;
+  file_count: number;
+  page_count: number;
+  created_at: string;
+  pages: Array<{
+    source_path: string;
+    page_number: number;
+    title: string;
+  }>;
+}
+
+export interface DocumentResponse {
+  id: string;
+  name: string;
+  file_count: number;
+  page_count: number;
+  created_at: string;
+  meta: Record<string, any>;
+  pages: Array<{
+    id: string;
+    source_path: string;
+    page_number: number;
+    title: string;
+    content: Record<string, any>;
+  }>;
+}
+
+export interface DocumentListResponse {
+  documents: Document[];
+}
+
+export interface PageContentResponse {
+  file_id: string;
+  doc_id: string;
+  source_path: string;
+  page_number: number;
+  title: string;
+  content: string;
+  file_type: string;
+  metadata?: Record<string, any>;
 }
 
 export interface SearchRequest {
@@ -27,12 +71,12 @@ export interface SearchRequest {
   top_k?: number;
   scope?: 'document' | 'page';
   doc_id?: string;
-  selected_chunk_id?: string;
+  selected_file_id?: string;
   filter_meta?: Record<string, any>;
 }
 
 export interface SearchHit {
-  chunk_id: string;
+  file_id: string;
   doc_id: string;
   page_number: number;
   title: string;
@@ -48,7 +92,7 @@ export interface SearchResponse {
 
 export interface SummarizeResponse {
   doc_id?: string;
-  chunk_id?: string;
+  file_id?: string;
   page_number?: number;
   title?: string;
   summary: string;
@@ -70,14 +114,32 @@ export const apiService = {
     const formData = new FormData();
     formData.append('file', file);
     
-    // Use extended timeout for upload processing - 10 minutes for large files
+    // Use extended timeout for upload processing - 5 minutes (simplified approach is faster)
     const response = await api.post('/upload-zip', formData, {
-      timeout: 600000, // 10 minutes for upload processing
+      timeout: 300000, // 5 minutes for upload processing
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
     
+    return response.data;
+  },
+
+  // List all documents
+  async getDocuments(): Promise<DocumentListResponse> {
+    const response = await api.get('/documents');
+    return response.data;
+  },
+
+  // Get specific document details
+  async getDocument(docId: string): Promise<DocumentResponse> {
+    const response = await api.get(`/documents/${docId}`);
+    return response.data;
+  },
+
+  // Get page content
+  async getPageContent(fileId: string): Promise<PageContentResponse> {
+    const response = await api.get(`/page/${fileId}`);
     return response.data;
   },
 
@@ -88,19 +150,31 @@ export const apiService = {
   },
 
   // Summarize page
-  async summarizePage(chunkId: string): Promise<SummarizeResponse> {
-    const response = await api.get(`/summarize-page/${chunkId}`);
+  async summarizePage(fileId: string): Promise<SummarizeResponse> {
+    const response = await api.get(`/summarize-page/${fileId}`);
     return response.data;
   },
 
-  // Fetch original chunk content
-  async getChunk(chunkId: string): Promise<ChunkResponse> {
-    const response = await api.get(`/chunk/${chunkId}`);
+  // Summarize entire document
+  async summarizeDocument(docId: string): Promise<SummarizeResponse> {
+    const response = await api.get(`/summarize-document/${docId}`);
     return response.data;
+  },
+
+  // Legacy compatibility functions
+  async getChunk(chunkId: string): Promise<ChunkResponse> {
+    const pageContent = await this.getPageContent(chunkId);
+    return {
+      doc_id: pageContent.doc_id,
+      chunk_id: pageContent.file_id,
+      page_number: pageContent.page_number,
+      title: pageContent.title,
+      text: pageContent.content,
+    };
   },
 
   // Health check
-  async healthCheck(): Promise<{ ok: boolean }> {
+  async healthCheck(): Promise<{ ok: boolean; version?: string; mode?: string }> {
     const response = await api.get('/healthz');
     return response.data;
   },
