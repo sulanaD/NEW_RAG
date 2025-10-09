@@ -33,8 +33,8 @@ A full-stack Retrieval-Augmented Generation (RAG) system with a modern React fro
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/sulanaD/RAG_web.git
-cd RAG_web
+git clone https://github.com/sulanaD/NEW_RAG.git
+cd NEW_RAG
 ```
 
 ### 2. Backend Setup
